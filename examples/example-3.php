@@ -11,19 +11,19 @@ $stream = $reader->open('./', 'fpreis.fdt', 'fpreis.bin');
 
 // foreach
 $c1 = 0;
-foreach ($stream as $decoded) {
+foreach ($stream as $record) {
     $c1++;
 }
-print_r($decoded);
+print_r($record);
 $stream->rewind();
 
 // while
-$decoded = $stream->current();
-$c2 = $decoded !== null ? 1 : 0;
-while ($decoded !== null) {
+$record = $stream->current();
+$c2 = $record !== null ? 1 : 0;
+while ($record !== null) {
     $stream->next();
-    $decoded = $stream->current();
-    if ($decoded !== null) {
+    $record = $stream->current();
+    if ($record !== null) {
         $c2++;
     }
 }

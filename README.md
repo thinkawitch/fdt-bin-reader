@@ -33,8 +33,8 @@ For large `.bin` files use `open()`, which returns a `RecordStream`. The file is
 
 ```php
 $stream = $reader->open('./', 'fpreis.fdt', 'fpreis.bin');
-foreach ($stream as $i => $decoded) {
-    print_r($decoded->rec);
+foreach ($stream as $record) {
+    print_r($record);
 }
 $stream->close();
 ```
@@ -48,7 +48,7 @@ $pnt = $reader->parsePnt($reader->bytes('./', 'fpreis.pnt'), 14);
 $offset = $pnt->offs[$someIndex];
 $stream = $reader->open('./', 'fpreis.fdt', 'fpreis.bin');
 $stream->seek($offset);
-$decoded = $stream->current(); // the record at that offset
+$record = $stream->current(); // the record at that offset
 ```
 
 ## Examples

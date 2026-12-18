@@ -41,9 +41,9 @@ final class RecordStream implements \SeekableIterator
         $this->current = $this->readNext();
     }
 
-    public function current(): ?Decoded
+    public function current(): ?array
     {
-        return $this->current;
+        return $this->current?->rec;
     }
 
     public function key(): int

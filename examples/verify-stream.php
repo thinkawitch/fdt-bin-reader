@@ -14,9 +14,9 @@ ini_set('memory_limit', '64M');
 foreach ([['fpreis', false], ['tsxref01', true]] as [$table, $flat]) {
     gc_collect_cycles();
     $base = memory_get_usage(true);
-    $stream = $reader->open('examples', "$table.fdt", "$table.bin", $flat);
+    $stream = $reader->open('./', "$table.fdt", "$table.bin", $flat);
     $count = 0;
-    foreach ($stream as $d) {
+    foreach ($stream as $r) {
         $count++;
     }
     $peakDelta = (memory_get_peak_usage(true) - $base) / 1024 / 1024;
@@ -31,12 +31,12 @@ ini_set('memory_limit', '512M');
 // Streamed records must match loadWhole() exactly, for both flat and non-flat tables.
 foreach (['vb' => false, 'prstame' => false, 'tsxref01' => true] as $table => $flat) {
     gc_collect_cycles();
-    $whole = $reader->loadWhole('examples', "$table.fdt", "$table.bin", $flat);
+    $whole = $reader->loadWhole('./', "$table.fdt", "$table.bin", $flat);
 
-    $stream = $reader->open('examples', "$table.fdt", "$table.bin", $flat);
+    $stream = $reader->open('./', "$table.fdt", "$table.bin", $flat);
     $rows = [];
-    foreach ($stream as $decoded) {
-        $rows[] = $decoded->rec;
+    foreach ($stream as $record) {
+        $rows[] = $record;
     }
     $stream->close();
 
@@ -48,15 +48,15 @@ foreach (['vb' => false, 'prstame' => false, 'tsxref01' => true] as $table => $f
 }
 
 // rewind() must replay the same records from the start.
-$stream = $reader->open('examples', 'vb.fdt', 'vb.bin');
+$stream = $reader->open('./', 'vb.fdt', 'vb.bin');
 $first = [];
-foreach ($stream as $d) {
-    $first[] = $d->rec;
+foreach ($stream as $record) {
+    $first[] = $record;
 }
 $stream->rewind();
 $same = true;
-foreach ($stream as $i => $d) {
-    if (!isset($first[$i]) || $first[$i] !== $d->rec) {
+foreach ($stream as $i => $record) {
+    if (!isset($first[$i]) || $first[$i] !== $record) {
         $same = false;
         break;
     }
@@ -67,30 +67,30 @@ if (!$same) {
 }
 
 // seek() to a known record offset must return that exact record.
-$stream = $reader->open('examples', 'vb.fdt', 'vb.bin');
-foreach ($stream as $i => $d) {
+$stream = $reader->open('./', 'vb.fdt', 'vb.bin');
+foreach ($stream as $i => $record) {
     if ($i === 100) {
         break;
     }
 }
 $expectedOffset = $stream->offset();
-$expectedRec = $stream->current()->rec;
+$expectedRec = $stream->current();
 
-$seeker = $reader->open('examples', 'vb.fdt', 'vb.bin');
+$seeker = $reader->open('./', 'vb.fdt', 'vb.bin');
 $seeker->seek($expectedOffset);
-$ok = $seeker->current() !== null && $seeker->current()->rec === $expectedRec && $seeker->offset() === $expectedOffset;
+$ok = $seeker->current() !== null && $seeker->current() === $expectedRec && $seeker->offset() === $expectedOffset;
 echo "seek(100th record) match=", var_export($ok, true), PHP_EOL;
 if (!$ok) {
     $failures++;
 }
 
 // seek() to the very end must yield no records (clean EOF).
-$stream = $reader->open('examples', 'vb.fdt', 'vb.bin');
-foreach ($stream as $d) {
+$stream = $reader->open('./', 'vb.fdt', 'vb.bin');
+foreach ($stream as $r) {
     // consume all
 }
 $endOffset = $stream->position();
-$seeker = $reader->open('examples', 'vb.fdt', 'vb.bin');
+$seeker = $reader->open('./', 'vb.fdt', 'vb.bin');
 $seeker->seek($endOffset);
 $ok = $seeker->current() === null;
 echo "seek(end) empty=", var_export($ok, true), PHP_EOL;
@@ -99,7 +99,7 @@ if (!$ok) {
 }
 
 // close() must stop the stream from serving stale records.
-$stream = $reader->open('examples', 'vb.fdt', 'vb.bin');
+$stream = $reader->open('./', 'vb.fdt', 'vb.bin');
 for ($i = 0; $i < 50; $i++) {
     if (!$stream->valid()) break;
     $stream->next();
@@ -114,7 +114,7 @@ if (!$ok) {
 
 // seek() on a closed stream must throw.
 try {
-    $stream = $reader->open('examples', 'vb.fdt', 'vb.bin');
+    $stream = $reader->open('./', 'vb.fdt', 'vb.bin');
     $stream->close();
     $stream->seek(0);
     echo "closed-seek throws=FALSE", PHP_EOL;
